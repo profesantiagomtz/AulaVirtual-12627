@@ -5,6 +5,7 @@ import { assignmentFor } from '../lib/mtcs-assignment'
 import { countDone, hasState, markSynced, materialStatePrefix, readMaterialState, shouldRestore, writeMaterialState } from '../lib/material-state'
 import PracticeCheck, { PracticeCheckButton, hasPracticeChecks } from './PracticeCheck'
 import { assessmentForcedOpen } from '../data/open-assessments'
+import { materialPartialFor } from '../data/hidden-materials'
 
 const courseMaterials = {
   'EDOA-RA-1.2': {
@@ -209,7 +210,9 @@ export default function IntegratedCourseMaterial({ code, session, assessment, on
   const [message, setMessage] = useState('')
   const persisted = useRef(Promise.resolve({ done: 0, completed: false }))
   const frame = useRef(null)
-  const source = useMemo(() => material ? new URL(`${material.file}?student=${encodeURIComponent(session?.id || 'preview')}${session?.preview || session?.role === 'teacher' ? '&preview=1' : ''}${assessment && assessmentForcedOpen(assessment.activityCode, assessment.group) ? '&abierta=1' : ''}`, document.baseURI).href : '', [material, session?.id, session?.preview, session?.role, assessment])
+  // Material abierto solo en apuntes e interactivos: el alumno (y la vista alumno del docente) no ve prácticas ni evaluación.
+  const onlyNotes = (session?.role !== 'teacher' || session?.preview) && materialPartialFor(code, session?.group)
+  const source = useMemo(() => material ? new URL(`${material.file}?student=${encodeURIComponent(session?.id || 'preview')}${session?.preview || session?.role === 'teacher' ? '&preview=1' : ''}${assessment && assessmentForcedOpen(assessment.activityCode, assessment.group) ? '&abierta=1' : ''}${onlyNotes ? '&solo=aprende' : ''}`, document.baseURI).href : '', [material, session?.id, session?.preview, session?.role, assessment, onlyNotes])
   const syncs = Boolean(material && supabase && !session?.preview && session?.role !== 'teacher')
   const prefix = useMemo(() => material && session?.id ? materialStatePrefix(material.file, session.id) : '', [material, session?.id])
   // El material se abre hasta recuperar su estado desde Supabase; así no arranca vacío.
