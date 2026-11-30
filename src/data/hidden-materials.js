@@ -3,7 +3,7 @@
 // Para volver a mostrar un material, borra su código de la lista.
 export const HIDDEN_MATERIALS = {
   // 2026-11-12/13: Profe pidió dejar visible solo el R.A. 2.1 de ASIN y MSII.
-  // 2026-11-30: se abren ASIN 2.2 y 2.3 y MSII 2.2, solo apuntes e interactivos (ver PARTIAL_MATERIALS).
+  // 2026-11-30: Profe pidió abrir completos ASIN 2.2, 2.3 y MSII 2.2.
   '310': ['ASIN-RA-1.1', 'ASIN-RA-1.2', 'MSII-RA-1.1', 'MSII-RA-1.2'],
   // 2026-11-12/13: Profe pidió dejar visible solo el R.A. 2.1 de EDOA.
   '311': ['EDOA-RA-1.1', 'EDOA-RA-1.2', 'EDOA-RA-1.3', 'EDOA-RA-2.2', 'EDOA-RA-3.1', 'EDOA-RA-3.2', 'EDOA-RA-3.3', 'EDOA-RA-3.4', 'EDOA-RA-4.1', 'EDOA-RA-4.2', 'EDOA-RA-4.3'],
@@ -15,8 +15,7 @@ export const HIDDEN_MATERIALS = {
 // (simuladores). Las prácticas («Construye») y la actividad de evaluación siguen ocultas.
 // Para abrir el material completo, borra su código de la lista.
 export const PARTIAL_MATERIALS = {
-  // 2026-11-30: Profe pidió habilitar solo los contenidos interactivos y los apuntes.
-  '310': ['ASIN-RA-2.2', 'ASIN-RA-2.3', 'MSII-RA-2.2'],
+  // 2026-11-30: ASIN 2.2, 2.3 y MSII 2.2 del 310 ya se abrieron completos (con prácticas y evaluación).
 }
 
 export function materialPartialFor(code = '', group = '') {
