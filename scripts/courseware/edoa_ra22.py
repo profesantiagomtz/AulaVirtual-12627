@@ -154,24 +154,22 @@ c.A('📐', '¿Qué herramienta de formato?', 'El equipo tiene estos problemas c
     ['El logotipo y su texto se separan al moverlos', 'Agrupar', 'Agrupados se mueven juntos.'],
 ], 'Piensa: ¿es tamaño, relleno, posición u orden?',
     ['Recortar', 'Distribuir horizontalmente', 'Traer adelante', 'Bloquear relación de aspecto', 'Relleno semitransparente', 'Agrupar'])
-c.O('🔢', 'Ordena: insertar y acomodar una imagen', 'Pon en orden los pasos.', [
-    ['Selecciona la diapositiva', 'Primero dónde va.'],
-    ['Insertar › Imágenes › Este dispositivo', 'Elige tu foto.'],
-    ['Recorta lo que sobra', 'Formato de imagen › Recortar.'],
-    ['Ajusta el tamaño desde una esquina', 'Sin deformarla.'],
-    ['Alinea con Organizar › Alinear', 'Que quede ordenada.'],
-    ['Escribe el texto alternativo', 'Para que sea accesible.'],
-], 'Insertar → recortar → tamaño → alinear → texto alternativo.')
+c.O('🔢', 'Ordena: insertar y acomodar una imagen', 'Solo 4 pasos. Usa las flechas ▲ ▼ para acomodarlos del primero al último.', [
+    ['Selecciona la diapositiva', 'Primero eliges dónde va la imagen.'],
+    ['Insertar › Imágenes › Este dispositivo', 'Eliges tu foto.'],
+    ['Ajusta el tamaño desde una esquina', 'Así no se deforma.'],
+    ['Alinea con Organizar › Alinear', 'Para que quede ordenada.'],
+], 'Dónde va → insertar → tamaño → alinear.')
 a_fmt = sim('📐', 'Da formato a los objetos', 'Presentación simulada: tamaño, relleno y posición.',
     {'id': 'fmt', 'tabs': ['ini', 'ins', 'for'], 'theme': 'oc',
      'slides': [FERIA[0],
                 {'lay': 'tc', 't': '¿Qué aprendes?', 'b': 'Redes\nProgramación\nSoporte técnico', 'objs': [{'k': 'img', 'lb': 'Foto del laboratorio', 'sz': 's', 'pos': 'c'}]},
                 {'lay': 'tc', 't': 'Contacto', 'b': 'Servicios escolares', 'objs': [{'k': 'txt', 'lb': '¡Inscripciones abiertas!', 'sz': 'l', 'pos': 'c'}]}],
-     'intro': 'Los objetos ya están insertados, pero mal acomodados. Da clic sobre un objeto de la diapositiva: se selecciona y se abre la ficha <b>Formato</b>.'},
-    [['En «¿Qué aprendes?», haz la foto del laboratorio <b>Grande</b> y colócala a la <b>Derecha</b>.', 'a.s(1).objs.some(function(x){return x.k=="img"&&x.sz=="l"&&x.pos=="d"})'],
-     ['En «Contacto», deja el cuadro «¡Inscripciones abiertas!» en tamaño <b>Pequeño</b>, <b>Abajo</b> y con relleno <b>Amarillo</b>.', 'a.obj(function(x){return x.k=="txt"&&x.sz=="s"&&x.pos=="ab"&&x.fill=="#fef9c3"})'],
-     ['En la portada, inserta una imagen del logotipo, hazla <b>Pequeña</b> y ponla <b>Arriba</b>.', 'a.s(0).objs.some(function(x){return x.k=="img"&&x.sz=="s"&&x.pos=="ar"})']],
-    'Selecciona el objeto con un clic; la ficha Formato cambia solo el objeto seleccionado.')
+     'intro': 'Los objetos ya están insertados, pero mal acomodados. Para cada reto: <b>1.</b> da clic en la miniatura de la diapositiva (a la izquierda) · <b>2.</b> da clic en el objeto · <b>3.</b> en la ficha <b>Formato</b> elige el tamaño y la posición en las listas.'},
+    [['Diapositiva 2 «¿Qué aprendes?»: a la foto del laboratorio ponle tamaño <b>Grande</b> y posición <b>Derecha</b>.', 'a.s(1).objs.some(function(x){return x.k=="img"&&x.sz=="l"&&x.pos=="d"})'],
+     ['Diapositiva 3 «Contacto»: al cuadro «¡Inscripciones abiertas!» ponle tamaño <b>Pequeño</b> y posición <b>Abajo</b>.', 'a.obj(function(x){return x.k=="txt"&&x.sz=="s"&&x.pos=="ab"})'],
+     ['Ahora dale a ese mismo cuadro el relleno <b>Amarillo</b> (tercera lista de Formato).', 'a.obj(function(x){return x.k=="txt"&&x.fill=="#fef9c3"})']],
+    'Si la ficha Formato dice «Primero da clic en un objeto», da clic sobre la foto o el cuadro dentro de la diapositiva grande.')
 b_end = c.mark() - 1
 
 # ───────────────────────── C · Animación ─────────────────────────
