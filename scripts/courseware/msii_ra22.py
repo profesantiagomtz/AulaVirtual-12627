@@ -217,31 +217,26 @@ c.A('💽', '¿Qué comando usas?', 'Elige el comando para cada tarea con la mem
     ['Revisar la memoria después de un apagón', 'fsck', 'Revisa y repara el sistema de archivos.'],
 ], 'Ver → lsblk · formatear → mkfs · conectar → mount · espacio → df · retirar → umount · revisar → fsck.',
     ['lsblk', 'mkfs.ext4', 'mount', 'df -h', 'umount', 'fsck'])
-c.O('🔢', 'Ordena: preparar una memoria USB nueva', 'Pon los pasos en orden.', [
-    ['Identificar la partición con lsblk', 'Primero confirma que es sdb1 y no sda.'],
-    ['Dar formato con sudo mkfs.ext4 /dev/sdb1', 'Crea el sistema de archivos.'],
-    ['Crear el punto de montaje con sudo mkdir /mnt/usb', 'La carpeta donde se colgará.'],
-    ['Montar con sudo mount /dev/sdb1 /mnt/usb', 'La conecta al árbol.'],
-    ['Comprobar con df -h', 'Debe aparecer /mnt/usb.'],
-    ['Desmontar con sudo umount /mnt/usb al terminar', 'Antes de retirarla.'],
-], 'Identificar → formatear → carpeta → montar → comprobar → desmontar.')
-c.Z('📄', 'Completa la línea de fstab', 'Elige cada campo de la línea para montar la USB en /mnt/usb al arrancar.',
-    '<p><code>{0}  {1}  {2}  {3}  0  {4}</code></p>',
-    [['/dev/sdb1', ['/dev/sdb1', '/mnt/usb', 'ext4']],
-     ['/mnt/usb', ['/mnt/usb', '/dev/sdb1', 'defaults']],
-     ['ext4', ['ext4', 'swap', '/mnt']],
-     ['defaults', ['defaults', 'ext4', '2']],
-     ['2', ['2', '1', '0']]],
-    'dispositivo · punto de montaje · tipo · opciones · dump · pass (2 para discos que no son la raíz).')
-sim('💽', 'Prepara la memoria USB de respaldos', 'Terminal de Linux simulada: discos, formato, montaje y fstab.', 'tb',
-    'Llegó una memoria USB nueva para los respaldos de la sucursal. Prepárala para que se monte sola cada vez que enciendas el equipo. Recuerda que estas tareas necesitan <b>sudo</b>.',
-    [['Identifica la memoria con <b>lsblk</b> (es la que no está montada).', 'a.used("lsblk")'],
-     ['Dale formato <b>ext4</b> a <b>/dev/sdb1</b>.', 'a.disk.fs=="ext4"'],
-     ['Crea el punto de montaje <b>/mnt/usb</b> y monta la memoria ahí.', 'a.used("mount:ok")'],
-     ['Comprueba el espacio con <b>df -h</b> mientras está montada.', 'a.used("df")&&a.used("mount:ok")'],
-     ['Agrega la línea a <b>/etc/fstab</b> (con echo y sudo tee -a) para que se monte al arrancar.', '/^(\\/dev\\/sdb1|UUID=\\S+)\\s+\\/mnt\\/usb\\s+ext4\\s+\\S+\\s+0\\s+2\\s*$/m.test(a.text("/etc/fstab"))'],
-     ['Desmonta, revisa la integridad con <b>fsck</b> y vuelve a montar con <b>sudo mount -a</b>.', 'a.used("fsck:ok")&&a.used("mount -a")&&a.disk.mnt=="/mnt/usb"']],
-    'Para fstab: echo "/dev/sdb1 /mnt/usb ext4 defaults 0 2" | sudo tee -a /etc/fstab')
+c.O('🔢', 'Ordena: preparar una memoria USB nueva', 'Solo 4 pasos. Usa las flechas ▲ ▼ para acomodarlos del primero al último.', [
+    ['Ver los discos con lsblk', 'Primero confirmas cuál es la USB (sdb1) para no equivocarte con sda.'],
+    ['Dar formato con sudo mkfs.ext4 /dev/sdb1', 'Le crea el sistema de archivos.'],
+    ['Montar con sudo mount /dev/sdb1 /mnt/usb', 'La conecta a la carpeta /mnt/usb.'],
+    ['Comprobar con df -h', 'Debe aparecer /mnt/usb en la lista.'],
+], 'Ver → formatear → montar → comprobar.')
+c.Z('📄', 'Completa la línea de fstab', 'Solo faltan 3 datos. La línea dice: qué disco, en qué carpeta y con qué tipo.',
+    '<p><code>{0}  {1}  {2}  defaults  0  2</code></p>'
+    '<p style="font-size:14px">Fíjate en el orden: <b>1.</b> el dispositivo (empieza con /dev) · <b>2.</b> la carpeta donde se monta (empieza con /mnt) · <b>3.</b> el tipo de formato que le diste.</p>',
+    [['/dev/sdb1', ['/dev/sdb1', '/mnt/usb']],
+     ['/mnt/usb', ['/mnt/usb', '/dev/sdb1']],
+     ['ext4', ['ext4', 'swap']]],
+    'Es igual al comando mount: primero el dispositivo y después la carpeta. El tipo es el del formato: ext4.')
+sim('💽', 'Prepara la memoria USB de respaldos', 'Terminal de Linux simulada: discos, formato y montaje.', 'tb',
+    'Llegó una memoria USB nueva para los respaldos de la sucursal. Prepárala en 4 pasos; cada reto te dice el comando exacto. Estas tareas necesitan <b>sudo</b> al inicio.',
+    [['Escribe <b>lsblk</b> para ver los discos. La USB es <b>sdb1</b> (la que no tiene carpeta).', 'a.used("lsblk")'],
+     ['Dale formato: <b>sudo mkfs.ext4 /dev/sdb1</b>', 'a.disk.fs=="ext4"'],
+     ['Crea la carpeta: <b>sudo mkdir /mnt/usb</b> y monta: <b>sudo mount /dev/sdb1 /mnt/usb</b>', 'a.used("mount:ok")||a.disk.mnt=="/mnt/usb"'],
+     ['Comprueba con <b>df -h</b>: debe salir /mnt/usb.', 'a.used("df")&&(a.used("mount:ok")||a.disk.mnt=="/mnt/usb")']],
+    'Copia cada comando tal cual, con espacios. Si te equivocas no pasa nada: corrige y vuelve a escribirlo (la flecha ▲ del teclado repite el anterior).')
 b_end = c.mark() - 1
 
 # ───────────────────────── C · Configuración y administración ─────────────────────────
