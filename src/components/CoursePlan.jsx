@@ -116,7 +116,7 @@ export function RaCourseMap({ course, sameGroupCourses, materials, assessments, 
   const materialRow = material => {
     number += 1
     const progress = progressOf(material)
-    const state = isTeacher ? (material.closed ? 'Cerrado al alumno' : material.system ? 'Integrado' : material.published ? 'Publicado' : 'Oculto') : progress?.done ? 'Terminado' : progress?.steps ? 'En curso' : progress ? 'Sin iniciar' : 'Recurso'
+    const state = isTeacher ? (material.closed ? 'Cerrado al alumno' : material.partial ? 'Solo apuntes e interactivos' : material.system ? 'Integrado' : material.published ? 'Publicado' : 'Oculto') : progress?.done ? 'Terminado' : progress?.steps ? 'En curso' : progress ? 'Sin iniciar' : 'Recurso'
     return <li className={`ra-item material ${!material.published || (isTeacher && material.closed) ? 'hidden-item' : ''} ${progress?.done ? 'done' : ''}`} key={`m-${material.id}`}>
       <span className="ra-num">{progress?.done ? <CheckCircle2 size={17} /> : number}</span>
       <div className="ra-item-icon"><BookOpen size={18} /></div>

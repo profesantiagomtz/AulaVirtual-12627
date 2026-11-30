@@ -17,7 +17,7 @@ import { CourseChips, RaCourseMap, Schedule, StudentGrades, TeacherGrades, WeekP
 
 import { assessmentForcedOpen } from './data/open-assessments'
 import { SantaFlyby, SeasonalFall, TurkeyRun } from './components/SeasonalScenes'
-import { activityMaterialClosed, applyClosedMaterials } from './data/hidden-materials'
+import { activityHiddenFromStudent, activityMaterialClosed, applyClosedMaterials } from './data/hidden-materials'
 import { Ico } from './components/AulaIcon.jsx'
 
 // Los contenidos de cada materia se descargan solo cuando el alumno los abre.
@@ -581,8 +581,8 @@ function Dashboard({ session, onLogout }) {
   }
   useStudentTracking(session, isTeacher ? null : studentNavItems.find(item => item.id === view)?.label)
   const signalCourses = isTeacher ? [] : assignedCourses
-  // Al alumno no se le muestran las actividades de los R.A. cuyo material ya se cerró (sus notas siguen en «Mis notas»).
-  const studentAssessments = isTeacher ? assessmentList : assessmentList.filter(item => !activityMaterialClosed(item.activityCode, item.group))
+  // Al alumno no se le muestran las actividades de los R.A. cuyo material ya se cerró o está abierto solo en apuntes (sus notas siguen en «Mis notas»).
+  const studentAssessments = isTeacher ? assessmentList : assessmentList.filter(item => !activityHiddenFromStudent(item.activityCode, item.group))
   const baseSignals = studentSignals({ session, courses: signalCourses, materials: materialList, assessments: studentAssessments, learningProgress, isLocked: assessmentIsLocked })
   const visits = useSectionVisits(session, isTeacher ? null : view, baseSignals.gradedIds)
   const signals = isTeacher ? null : studentSignals({ session, courses: signalCourses, materials: materialList, assessments: studentAssessments, learningProgress, isLocked: assessmentIsLocked, visits })
@@ -626,7 +626,7 @@ function Dashboard({ session, onLogout }) {
       </header>
       <main className="content">
         {dataError && <div className="form-error data-error">{dataError} <button className="text-btn" onClick={loadData}>Reintentar</button></div>}
-        {loading ? <div className="loading-state">Cargando información real…</div> : studentPreview ? <StudentPreview session={previewSession} courses={courses.filter(course => course.group === previewGroup)} materials={materialList.filter(item => item.group === previewGroup && item.studentVisible)} assessments={assessmentList.filter(item => item.group === previewGroup && item.status === 'Activa' && !activityMaterialClosed(item.activityCode, item.group)).map(item => ({ ...item, submissionDetails: [], previewUnlocked: true }))} /> : <>
+        {loading ? <div className="loading-state">Cargando información real…</div> : studentPreview ? <StudentPreview session={previewSession} courses={courses.filter(course => course.group === previewGroup)} materials={materialList.filter(item => item.group === previewGroup && item.studentVisible)} assessments={assessmentList.filter(item => item.group === previewGroup && item.status === 'Activa' && !activityHiddenFromStudent(item.activityCode, item.group)).map(item => ({ ...item, submissionDetails: [], previewUnlocked: true }))} /> : <>
         {view === 'inicio' && (isTeacher ? <TeacherHome session={session} setView={setView} groups={groupList} students={studentList} materials={materialList} assessments={assessmentList} learningProgress={learningProgress} teacherNotes={teacherNotes} onRefresh={loadData} onOpenAssessment={assessment => { setSelectedAssessment(assessment); setView('evaluaciones') }} /> : <StudentHome session={session} courses={assignedCourses} materials={materialList} assessments={studentAssessments} learningProgress={learningProgress} setView={setView} onOpenCourse={code => { setStudentCourseFilter(code); setView('materiales') }} onOpenAssessment={assessment => { setSelectedAssessment(assessment); setView('evaluaciones') }} />)}
         {view === 'modulos' && (isTeacher ? <TeacherModules session={session} courses={assignedCourses} students={studentList} materials={materialList} assessments={assessmentList} learningProgress={learningProgress} teacherNotes={teacherNotes} onRefresh={loadData} setView={setView} /> : <Modules courses={assignedCourses} session={session} setView={setView} />)}
         {view === 'materiales' && signals && <ProgressStrip signals={signals} setView={id => { setSelectedAssessment(null); setView(id); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />}

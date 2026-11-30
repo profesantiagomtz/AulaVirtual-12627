@@ -573,7 +573,17 @@ function paint(el,m){var s=el.style,v=m.vars||{};for(var k in v)if(v[k])s.setPro
 function frames(){[].forEach.call(document.querySelectorAll("iframe"),function(f){try{if(last&&f.contentDocument&&f.contentDocument.documentElement)paint(f.contentDocument.documentElement,last)}catch(e){}})}
 addEventListener("message",function(e){if(e.origin!==location.origin)return;var m=e.data;if(m&&m.type==="aula-theme"){last=m;paint(R,m);frames()}});
 document.addEventListener("load",function(e){if(e.target&&e.target.tagName==="IFRAME")frames()},true);
-try{parent.postMessage({type:"aula-theme-request"},location.origin)}catch(x){}})();</script><script id="aula-apuntes">(function(){var m=/-ra(\d)(\d)-avance/.exec(typeof KEY=="string"?KEY:"");if(!m||+m[1]<2||typeof sec!="function")return;
+try{parent.postMessage({type:"aula-theme-request"},location.origin)}catch(x){}})();
+/* «Solo Aprende»: la plataforma abre el material con ?solo=aprende cuando el docente habilita
+   únicamente los apuntes y los contenidos interactivos (Aprende y Diagnostica). Se ocultan las
+   prácticas (Construye) y la actividad de evaluación, y sus accesos regresan al inicio. */
+(function(){if(!/[?&]solo=aprende(&|$)/.test(location.search)||typeof home!="function")return;
+var NOTA='<div class="solo-nota"><b>Por ahora:</b> apuntes, ejercicios y simuladores. Las prácticas y la actividad de evaluación se abrirán más adelante.</div>';
+function clean(){[].forEach.call(document.querySelectorAll('[data-g="pr"],[data-g="ev"],#tabs [data-t="c"]'),function(b){var li=b.closest("li.ps"),prev=b.previousElementSibling;if(!li&&prev&&prev.classList.contains("sh"))prev.remove();(li||b).remove()});
+ var h=document.querySelector(".hero2");if(h&&!document.querySelector(".solo-nota"))h.insertAdjacentHTML("afterend",NOTA)}
+var s=document.createElement("style");s.textContent='.solo-nota{margin:12px 0;padding:10px 14px;border-radius:12px;border-left:4px solid var(--amb,#f2a900);background:var(--ex-bg,#fdf6e3);color:var(--ink,#14213d);font-size:14px;line-height:1.4}';document.head.appendChild(s);
+window.pracs=window.prac=window.evw=window.simulacro=function(){home()};
+new MutationObserver(clean).observe(document.body,{childList:true,subtree:true});clean()})();</script><script id="aula-apuntes">(function(){var m=/-ra(\d)(\d)-avance/.exec(typeof KEY=="string"?KEY:"");if(!m||+m[1]<2||typeof sec!="function")return;
 /* Apuntes imprimibles: solo lo que sirve para estudiar (conceptos, pasos, diagramas, avisos e ideas clave) de las lecciones de «Aprende».
    Casos, analogías, actividades, prácticas y simuladores se quedan en la plataforma. */
 var FIT=/*FIT*/{"asin-ra21": 0.92, "asin-ra22": 0.88, "edoa-ra21": 0.96, "edoa-ra33": 0.96, "edoa-ra42": 0.84, "msii-ra21": 0.96, "msii-ra22": 0.94, "mtcs-ra21": 0.84, "mtcs-ra22": 0.9};
