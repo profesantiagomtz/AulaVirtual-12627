@@ -128,3 +128,8 @@ html[data-aula-calma="1"] .theme-atmosphere *,html[data-aula-calma="1"] .theme-a
 html[data-aula-theme="navidad"] .content{background:linear-gradient(rgba(248,251,248,.74),rgba(244,249,246,.9));border-radius:24px 0 0 0}
 html[data-aula-theme="gracias"] .content{background:linear-gradient(rgba(253,248,240,.74),rgba(252,245,234,.9));border-radius:24px 0 0 0}
 @media(prefers-reduced-motion:reduce){.atmosphere-navidad:before,.atmosphere-gracias:before{animation:none}}
+
+/* Botón «Quitar animaciones» (barra superior del alumno): con el modo tranquilo se detiene TODA animación
+   de la plataforma (decoraciones, insignias que laten, avisos); el material de cada R.A. tiene su propio botón de pausa. */
+html[data-aula-calma="1"] *,html[data-aula-calma="1"] *:before,html[data-aula-calma="1"] *:after{animation:none!important;scroll-behavior:auto!important}
+@media(max-width:600px){.calm-button{min-width:42px;padding:10px}.calm-button span{display:none}}
