@@ -405,7 +405,7 @@ sim('🔎', 'Haz un pedido: texto, fechas y búsqueda', 'Hoja de cálculo simula
      ['<b>F3</b> · Trae el precio con <b>BUSCARV</b> (columna 3).', 'a.isf("F3")&&/buscarv\\(/.test(a.f("F3"))&&a.eq("F3",12)'],
      ['<b>F5</b> · Total: cantidad (F4) por precio (F3).', 'a.isf("F5")&&a.eq("F5",60)&&/f3/.test(a.f("F5"))&&/f4/.test(a.f("F5"))'],
      ['<b>F6</b> · Con <b>SI</b>: descuento de 10% si la cantidad es 5 o más; si no, 0.', 'a.isf("F6")&&/si\\(/.test(a.f("F6"))&&a.eq("F6",0.1)&&/f4/.test(a.f("F6"))'],
-     ['<b>F7</b> · A pagar: el total menos el descuento.', 'a.isf("F7")&&a.eq("F7",54)&&/f5/.test(a.f("F7"))&&/f6/.test(a.f("F7"))'],
+     ['<b>F7</b> · A pagar: el total menos el descuento. El descuento en pesos es el total por el porcentaje: <b>=F5-F5*F6</b>.', 'a.isf("F7")&&a.eq("F7",54)&&/f5/.test(a.f("F7"))&&/f6/.test(a.f("F7"))'],
      ['<b>F8</b> · Ticket de texto: producto con NOMPROPIO, « x », cantidad, « = » y lo que se paga. Ej.: <i>Agua Natural 600 Ml x 5 = 54</i>.', 'a.isf("F8")&&a.v("F8")=="Agua Natural 600 Ml x 5 = 54"&&/nompropio\\(/.test(a.f("F8"))'],
      ['<b>F9</b> · Fecha del pedido con <b>HOY()</b> (formato Fecha corta) y en <b>F10</b> la entrega tres días después.', 'a.isf("F9")&&/hoy\\(\\)/.test(a.f("F9"))&&a.nf("F9")=="fec"&&a.isf("F10")&&a.v("F10")==a.v("F9")+3&&/f9|hoy/.test(a.f("F10"))']],
     'Ejemplos: =NOMPROPIO(B2) · =BUSCARV(F1,A2:C7,2,FALSO) · =SI(F4>=5,10%,0) · =NOMPROPIO(F2)&" x "&F4&" = "&F7')

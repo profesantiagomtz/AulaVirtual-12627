@@ -392,7 +392,7 @@ function pTable(S){var T=pCalc(S),pv=S.pv;if(!T)return '<p class="xm">Arrastra (
  T.grp.forEach(function(g){if(g.inner.length){h+='<tr class="pvo"><td>'+xE(g.k)+'</td>'+(pv.sub!==false?T.cols.map(function(){return '<td></td>'}).join("")+(pv.gtc!==false||!T.cols.length?'<td></td>':''):T.cols.map(function(){return '<td></td>'}).join("")+(pv.gtc!==false||!T.cols.length?'<td></td>':''))+'</tr>';g.inner.forEach(function(i){h+=line('&nbsp;&nbsp;&nbsp;'+xE(i.k),i.v)});if(pv.sub!==false)h+=line("Total "+xE(g.k),g.v,"pvs")}else h+=line(xE(g.k),g.v)});
  if(pv.gtr!==false)h+=line("Total general",T.tot,"pvg");return h+'</table></div>'}
 function pChartData(S){var T=pCalc(S);if(!T)return null;return {cats:T.grp.map(function(g){return g.k}),ser:T.cols.length?T.cols.map(function(k){return {n:k,v:T.grp.map(function(g){return g.v[k]||0})}}):[{n:PFN[S.pv.fn]+" de "+S.pv.val,v:T.grp.map(function(g){return g.v.$||0})}]}}
-function pApi(S){return {S:S,pv:S.pv,pch:S.pch,prev:S.prev,pr:S.pr,used:function(k){return !!S.used[k]},calc:function(){return pCalc(S)},v:function(k,sh){var x=S.sheets[sh||0].c[k];return x?x.v:""},
+function pApi(S){return {S:S,pv:S.pv,pch:S.pch,prev:S.prev||S.prevLast||null,pr:S.pr,used:function(k){return !!S.used[k]},calc:function(){return pCalc(S)},v:function(k,sh){var x=S.sheets[sh||0].c[k];return x?x.v:""},
  lock:function(k){return !S.lock[k]},sheet:function(n){return S.sheets.filter(function(x){return x.n==n})[0]}}}
 function pTasks(id){var S=pGet(id),a=pApi(S);return (PC[id].tasks||[]).map(function(t){var ok=false;try{ok=!!t[1](a)}catch(e){}return {text:t[0],ok:ok}})}
 function pGrid(S,id){var sh=S.sheets[S.cur],g=xRng(S.sel),rows=PC[id].rows,h='<table class="xg"><tr><th></th>';for(var c=0;c<6;c++)h+='<th class="'+(c>=g.c1&&c<=g.c2?"on":"")+'">'+XCOL[c]+'</th>';h+='</tr>';
@@ -455,7 +455,7 @@ function pInit(d){var b=d.querySelector(".pvsim"),id=b.dataset.id;pPaint(d);
   if(a=="trustgo"){for(var i=0;i<4;i++)if(W("mac"+i))s.pr.mac=i;s.dlg=null}
   if(a=="close"){s.closed=true;s.used.closed=1;s.dlg=s.pr.open?"open":null;if(!s.pr.open){s.closed=false;s.msg="El libro se abrió sin pedir contraseña."}}
   if(a=="opengo"){if(W("pw")===s.pr.open){s.closed=false;s.dlg=null;s.used.opened=1}else{s.msg="La contraseña no es correcta.";s.used.badpw=1}}
-  if(a=="preview"){s.prev=s.prev?null:{or:"v",fit:false};s.used.preview=1}
+  if(a=="preview"){if(s.prev){s.prevLast=s.prev;s.prev=null}else s.prev=s.prevLast?{or:s.prevLast.or,fit:s.prevLast.fit}:{or:"v",fit:false};s.used.preview=1}
   done()});
  function put(k,val){var s=S();if(s.cur==0&&s.pr.sh&&!s.lock[k]){s.msg="La celda que intenta cambiar está en una hoja protegida. Para modificarla, quite la protección.";s.used.blocked=1;done();return}var c=s.sheets[s.cur].c;(c[k]=c[k]||{}).v=xNum(val)!=null&&val!==""?+val:val;s.used.edit=1;if(s.cur==0&&s.pr.sh&&s.lock[k])s.used.editunl=1;s.anc=null;done()}
  b.addEventListener("keydown",function(e){if(e.target.classList.contains("xin")&&e.key=="Enter"){e.preventDefault();put(e.target.dataset.k,e.target.value)}});
