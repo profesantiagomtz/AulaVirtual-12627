@@ -949,6 +949,9 @@ function GenericActivity({ assessment, session, onBack }) {
     if (!file && !allPractices) return
     setBusy(true); setMessage('')
     try {
+      // Antes de subir nada se confirma que no exista ya una entrega (otra pestaña, otro equipo o red lenta al abrir).
+      const already = await fetchStored()
+      if (already?.submitted_at) { setStored(already); setFile(null); setMessage('¡Esta actividad ya estaba entregada! Tu profesor ya la tiene. Si necesitas cambiar el archivo, pídele que limpie tu entrega.'); return }
       let finalFile = {}
       if (file) {
         const extension = file.name.split('.').pop().toLowerCase()
@@ -958,7 +961,7 @@ function GenericActivity({ assessment, session, onBack }) {
         await uploadSubmissionFile(path, file)
         finalFile = { file_path: path, original_filename: file.name }
       }
-      const current = slots.length ? await fetchStored() : null
+      const current = slots.length ? already : null
       const submittedAt = new Date().toISOString()
       const { error } = await supabase.from('submissions').upsert({ assessment_id: assessment.id, student_id: session.id, answers: current?.answers || {}, ...finalFile, submitted_at: submittedAt }, { onConflict: 'assessment_id,student_id' })
       if (error) throw error
