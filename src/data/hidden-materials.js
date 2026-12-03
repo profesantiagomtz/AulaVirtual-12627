@@ -6,7 +6,8 @@ export const HIDDEN_MATERIALS = {
   // 2026-11-30: Profe pidió abrir completos ASIN 2.2, 2.3 y MSII 2.2.
   '310': ['ASIN-RA-1.1', 'ASIN-RA-1.2', 'MSII-RA-1.1', 'MSII-RA-1.2'],
   // 2026-11-12/13: Profe pidió dejar visible solo el R.A. 2.1 de EDOA.
-  '311': ['EDOA-RA-1.1', 'EDOA-RA-1.2', 'EDOA-RA-1.3', 'EDOA-RA-2.2', 'EDOA-RA-3.1', 'EDOA-RA-3.2', 'EDOA-RA-3.3', 'EDOA-RA-3.4', 'EDOA-RA-4.1', 'EDOA-RA-4.2', 'EDOA-RA-4.3'],
+  // 2026-12-02: Profe pidió abrir del 2.2 al 3.4 para ir conforme al cronograma (revisados antes de abrir).
+  '311': ['EDOA-RA-1.1', 'EDOA-RA-1.2', 'EDOA-RA-1.3', 'EDOA-RA-4.1', 'EDOA-RA-4.2', 'EDOA-RA-4.3'],
   // 2026-11-12/13: Profe pidió dejar visible solo el R.A. 2.2 de MTCS.
   // 2026-11-30: Profe pidió abrir los R.A. que siguen según el cronograma: 3.1 (A.E. 4-dic) y 3.2 (A.E. 8-ene).
   '511': ['MTCS-RA-1.1', 'MTCS-RA-1.2', 'MTCS-RA-2.1'],
