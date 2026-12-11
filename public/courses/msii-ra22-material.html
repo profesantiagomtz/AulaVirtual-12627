@@ -480,6 +480,9 @@ function simulacro(){
   h+='</div><p><button class="btn" id="sn">🔄 Hacer otro simulacro</button></p>';document.getElementById("sr").innerHTML=h;document.getElementById("sn").onclick=simulacro;
   document.querySelectorAll("#sr [data-g]").forEach(function(b){b.onclick=function(){go2(b.dataset.g)}});side("ev");document.getElementById("sr").scrollIntoView({behavior:"smooth"})};
  window.scrollTo(0,0)}
+function dfSave(d,i){try{var a=[];d.querySelectorAll("input,select,textarea").forEach(function(x){a.push(x.type=="checkbox"||x.type=="radio"?(x.checked?1:0):x.value)});var o=d.querySelector(".ord");if(!ST.dr)ST.dr={};ST.dr[i]={a:a,o:o?[].map.call(o.querySelectorAll("li"),function(l){return l.dataset.i}):null};localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}}
+function dfInit(d,i){if(d.querySelector("[data-gen]"))return;var s=ST.dr&&ST.dr[i];if(s&&!ST[i]){try{var xs=d.querySelectorAll("input,select,textarea");if(s.a&&s.a.length==xs.length)xs.forEach(function(x,k){var v=s.a[k];if(x.type=="checkbox"||x.type=="radio"){if(!!v!==x.checked){x.checked=!!v;x.dispatchEvent(new Event("change",{bubbles:true}))}}else if(v!=null&&String(v)!==x.value){x.value=v;x.dispatchEvent(new Event("input",{bubbles:true}));x.dispatchEvent(new Event("change",{bubbles:true}))}});var o=d.querySelector(".ord");if(o&&s.o&&s.o.length){var by={};[].forEach.call(o.querySelectorAll("li"),function(l){by[l.dataset.i]=l});s.o.forEach(function(n){if(by[n])o.appendChild(by[n])})}}catch(e){}}
+ var sv2=function(){dfSave(d,i)};d.addEventListener("input",sv2);d.addEventListener("change",sv2);d.addEventListener("click",function(e){if(e.target.closest&&e.target.closest(".mvb"))setTimeout(sv2,0)})}
 function initW(d){
  if(d.querySelector(".lxsim"))lxInit(d);
  fillGen(d);d.querySelectorAll("[data-newgen]").forEach(function(b){b.onclick=function(){fillGen(d)}});
@@ -557,7 +560,7 @@ function sec(id){
   d.innerHTML=it.lvl?it.h.replace("Actividad</span>","Actividad · Nivel "+it.lvl+" de "+al.length+"</span>"):it.h;
   if(it.lvl){var hd=d.querySelector("header"),ins="";if(HOWTO)ins+=howto(d);if(AYS[id])ins+='<details class="ayu"><summary>🆘 No entiendo: mira un ejemplo resuelto</summary>'+AYS[id]+'</details>';if(hd&&ins)hd.insertAdjacentHTML("afterend",ins)}
   initW(d);
-  var i=it.i;if(i===undefined)return;var b=d.querySelector("button.c");if(!b)return;var r=d.querySelector(".res");if(ST[i])r.textContent="✅ Completada";skipUI(d,i,function(){go(k+1<pgs.length?k+1:k)},function(){side(id);paint()});
+  var i=it.i;if(i!==undefined)dfInit(d,i);if(i===undefined)return;var b=d.querySelector("button.c");if(!b)return;var r=d.querySelector(".res");if(ST[i])r.textContent="✅ Completada";skipUI(d,i,function(){go(k+1<pgs.length?k+1:k)},function(){side(id);paint()});
   b.onclick=function(){var x=checkPage(d,(ST.att&&ST.att[i])||0);rec(i,x.ok,x.total);var done=x.ok==x.total;if(done){ST[i]=1;if(ST.skp)delete ST.skp[i];sv();var sb=d.querySelector(".skpb");if(sb)sb.remove()}
    if(x.html)r.innerHTML=(done?'<p style="margin:6px 0">✅ ¡Excelente!</p>':'')+x.html;
    else{r.textContent=x.msg?((done?"✅ ":"")+x.msg):(done?"✅ ¡Excelente! "+x.ok+" de "+x.total:x.ok+" de "+x.total+" · Revisa las marcadas");if(done&&unl()&&!SIMUL)r.textContent+=" · 🔓 Se desbloqueó la evaluación"}

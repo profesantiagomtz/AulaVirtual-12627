@@ -112,7 +112,14 @@ export default function EdoaMaterial({ code = 'EDOA-RA-1.1', session, onBack, on
 
   useEffect(() => { setAnswer(''); setMessage('') }, [page])
 
-  async function saveProgress(next) {
+  async function saveProgress(wanted) {
+    // Une con lo que ya hay guardado: si la lista inicial aún no cargaba (red lenta), no borra el avance anterior.
+    let next = wanted
+    if (!session.preview) {
+      const { data } = await supabase.from('learning_progress').select('completed_steps').eq('student_id', session.id).eq('material_code', code).maybeSingle()
+      const stored = (data?.completed_steps || []).map(step => Number.isInteger(step) ? `card-${step}` : step)
+      next = [...new Set([...stored, ...wanted])]
+    }
     const activeCompletedCount = next.filter(step => step !== 'card-0' && !archivedPracticeCodes.includes(step)).length
     const progress = { material_code: code, completed_steps: next, completed_at: activeCompletedCount >= totalSteps ? new Date().toISOString() : null }
     setCompleted(next); onProgressUpdate?.(progress)
