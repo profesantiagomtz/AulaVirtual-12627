@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { BookOpen, CalendarDays, CheckCircle2, ChevronRight, ClipboardCheck, Clock3, FileText, Lock, Star, Unlock } from 'lucide-react'
 import { coursePlans } from '../data/plan'
 import { activityMaterialClosed } from '../data/hidden-materials'
+import { lateCutoff, submissionIsLate } from '../data/late-policy'
 
 // Organización por resultado de aprendizaje (R.A.), como en el programa de estudios:
 // cada materia muestra sus R.A. con horas, ponderación y fechas, y dentro de cada uno su material y su evaluación.
@@ -70,9 +71,11 @@ export function ownSubmission(assessment, session) {
 export function assessmentState(assessment, session) {
   const submission = ownSubmission(assessment, session)
   if (submission?.score !== null && submission?.score !== undefined) return { key: 'graded', label: `Calificada · ${Math.round(Number(submission.score) / 60 * 100)} %`, submission }
-  if (submission?.submitted_at) return { key: 'sent', label: 'Entregada', submission }
+  if (submission?.submitted_at) return { key: 'sent', label: submissionIsLate(assessment, submission) ? 'Entregada fuera de fecha · vale máx. 6' : 'Entregada', submission }
   if (assessment.locked) return { key: 'locked', label: 'Bloqueada' }
-  if (assessment.overdue) return { key: 'late', label: 'Vencida · aún abierta' }
+  // Fuera de fecha (fecha límite o A.E. del cronograma): aún se puede entregar, pero vale como máximo 6.
+  const cutoff = lateCutoff(assessment)
+  if (assessment.overdue || (cutoff && cutoff < new Date())) return { key: 'late', label: 'Vencida · aún abierta (vale máx. 6)' }
   if (submission) return { key: 'draft', label: 'Con avance' }
   return { key: 'pending', label: 'Pendiente' }
 }

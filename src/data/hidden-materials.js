@@ -8,10 +8,13 @@ export const HIDDEN_MATERIALS = {
   '310': [],
   // 2026-11-12/13: Profe pidió dejar visible solo el R.A. 2.1 de EDOA.
   // 2026-12-02: Profe pidió abrir del 2.2 al 3.4 para ir conforme al cronograma (revisados antes de abrir).
-  '311': ['EDOA-RA-1.1', 'EDOA-RA-1.2', 'EDOA-RA-1.3', 'EDOA-RA-4.1', 'EDOA-RA-4.2', 'EDOA-RA-4.3'],
+  // 2026-12-11: Profe pidió abrir todos los R.A. para entregar trabajos pasados: se abren 1.1 a 1.3 y 4.1 (ya en curso,
+  // inició el 9-dic). 4.2 (inicia 15-dic) y 4.3 (inicia 18-dic) se abren al llegar su fecha.
+  '311': ['EDOA-RA-4.2', 'EDOA-RA-4.3'],
   // 2026-11-12/13: Profe pidió dejar visible solo el R.A. 2.2 de MTCS.
   // 2026-11-30: Profe pidió abrir los R.A. que siguen según el cronograma: 3.1 (A.E. 4-dic) y 3.2 (A.E. 8-ene).
-  '511': ['MTCS-RA-1.1', 'MTCS-RA-1.2', 'MTCS-RA-2.1'],
+  // 2026-12-11: Profe pidió abrir todos los R.A. para entregar trabajos pasados: todo visible.
+  '511': [],
 }
 
 // Materiales abiertos a medias: el alumno ve solo «Aprende» (apuntes y ejercicios) y «Diagnostica»
