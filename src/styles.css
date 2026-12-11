@@ -428,3 +428,5 @@ html[data-aula-theme="oscuro"] .progress-strip button b{color:color-mix(in srgb,
 @media(max-width:700px){.submission-status{justify-content:flex-start}}
 .practice-evidence-list{display:grid;gap:10px;margin-top:12px}.practice-evidence{display:grid;gap:5px}.practice-evidence.done .final-file-upload{border-style:solid;border-color:#91d1bd;background:#f1faf6;color:var(--green)}.practice-evidence-count{color:var(--muted);font-size:.72rem;font-weight:800}
 @media(max-width:700px){.practice-evidence .final-file-upload{grid-template-columns:auto 1fr}.practice-evidence .final-file-upload input{grid-column:1/-1;width:100%;max-width:none}}
+/* Reabrir entrega: lista de archivos para quitar solo los equivocados */
+.reopen-files{background:#f4f7fc;border:1px solid #d6e0f0;border-radius:8px;padding:12px 14px;margin:12px 0;font-size:.85rem}.reopen-files strong{display:block;margin-bottom:2px}.reopen-files small{display:block;color:var(--muted);margin-top:8px}.delete-account .reopen-files label.reset-check{margin:8px 0 0;font-weight:500}.reopen-files .reset-check span{overflow-wrap:anywhere}
