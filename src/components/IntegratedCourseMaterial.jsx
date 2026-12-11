@@ -5,6 +5,7 @@ import { assignmentFor } from '../lib/mtcs-assignment'
 import { countDone, hasState, markSynced, materialStatePrefix, readMaterialState, shouldRestore, writeMaterialState } from '../lib/material-state'
 import PracticeCheck, { PracticeCheckButton, hasPracticeChecks } from './PracticeCheck'
 import { assessmentForcedOpen } from '../data/open-assessments'
+import { canSkipActivities } from '../data/skip-activities'
 import { materialPartialFor } from '../data/hidden-materials'
 
 const courseMaterials = {
@@ -212,7 +213,9 @@ export default function IntegratedCourseMaterial({ code, session, assessment, on
   const frame = useRef(null)
   // Material abierto solo en apuntes e interactivos: el alumno (y la vista alumno del docente) no ve prácticas ni evaluación.
   const onlyNotes = (session?.role !== 'teacher' || session?.preview) && materialPartialFor(code, session?.group)
-  const source = useMemo(() => material ? new URL(`${material.file}?student=${encodeURIComponent(session?.id || 'preview')}${session?.preview || session?.role === 'teacher' ? '&preview=1' : ''}${assessment && assessmentForcedOpen(assessment.activityCode, assessment.group) ? '&abierta=1' : ''}${onlyNotes ? '&solo=aprende' : ''}`, document.baseURI).href : '', [material, session?.id, session?.preview, session?.role, assessment, onlyNotes])
+  // 310 (ASIN/MSII): puede saltar actividades difíciles; el tema no se cierra hasta resolverlas.
+  const skippable = canSkipActivities(code, session?.group || assessment?.group)
+  const source = useMemo(() => material ? new URL(`${material.file}?student=${encodeURIComponent(session?.id || 'preview')}${session?.preview || session?.role === 'teacher' ? '&preview=1' : ''}${assessment && assessmentForcedOpen(assessment.activityCode, assessment.group) ? '&abierta=1' : ''}${onlyNotes ? '&solo=aprende' : ''}${skippable ? '&saltar=1' : ''}`, document.baseURI).href : '', [material, session?.id, session?.preview, session?.role, assessment, onlyNotes, skippable])
   const syncs = Boolean(material && supabase && !session?.preview && session?.role !== 'teacher')
   const prefix = useMemo(() => material && session?.id ? materialStatePrefix(material.file, session.id) : '', [material, session?.id])
   // El material se abre hasta recuperar su estado desde Supabase; así no arranca vacío.
