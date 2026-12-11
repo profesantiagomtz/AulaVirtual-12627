@@ -31,7 +31,7 @@ export function pendingItems({ session, courses, materials, assessments, learnin
     items.push({
       id: `tarea-${assessment.id}`, kind: 'task', tone: state.key === 'late' ? 'bad' : days !== null && days <= 2 ? 'warn' : 'info',
       rank: state.key === 'late' ? 0 : 1 + Math.min(days ?? 30, 30) / 100,
-      title: assessment.title, detail: state.key === 'late' ? 'Fecha vencida, pero aún la puedes entregar' : `${state.key === 'draft' ? 'Ya tienes avance guardado · ' : ''}${days === null ? 'Sin fecha límite' : `Entrega ${assessment.due} · ${when(days)}`}`,
+      title: assessment.title, detail: state.key === 'late' ? 'Fecha vencida: aún la puedes entregar, pero vale como máximo 6' : `${state.key === 'draft' ? 'Ya tienes avance guardado · ' : ''}${days === null ? 'Sin fecha límite' : `Entrega ${assessment.due} · ${when(days)}`}`,
       action: 'Entregar', target: { view: 'evaluaciones', assessment },
     })
   })
