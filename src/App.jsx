@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft, Award, BookOpen, CalendarCheck, CalendarDays, ChartLine, CheckCircle2, ChevronRight, ClipboardCheck, Download, Eye, FileText, GraduationCap, KeyRound,
@@ -81,6 +81,28 @@ const themeSurprises = {
 }
 
 const lowercaseNameWords = new Set(['de', 'del', 'la', 'las', 'los', 'y'])
+// Botón «Atrás» del celular o del navegador: cierra el material o la actividad abierta en lugar de salir de la
+// plataforma (antes el alumno salía, perdía lo que estaba haciendo y al volver «empezaba de cero»).
+function useBackToClose(open, close) {
+  const closeRef = useRef(close)
+  closeRef.current = close
+  useEffect(() => {
+    if (!open) return undefined
+    // Si quedó una entrada nuestra de una vez anterior, se reutiliza para no llenar el historial.
+    if (window.history.state?.aulaBack) window.history.replaceState({ aulaBack: 1 }, '')
+    else window.history.pushState({ aulaBack: 1 }, '')
+    const onPop = () => closeRef.current?.()
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [open])
+}
+
+// Dónde estaba el alumno (sección, material o actividad). Si el celular recarga la página al volver de otra app
+// (Excel, Word, cámara), se regresa al mismo lugar. Dura solo mientras la pestaña esté abierta.
+function placeKey(session) { return `aula-lugar:${session?.id || session?.email || 'anon'}` }
+function readPlace(session) { try { return JSON.parse(sessionStorage.getItem(placeKey(session)) || '{}') || {} } catch { return {} } }
+function savePlace(session, changes) { try { sessionStorage.setItem(placeKey(session), JSON.stringify({ ...readPlace(session), ...changes })) } catch { /* sin almacenamiento */ } }
+
 function formatPersonName(name = '') {
   return name.trim().toLocaleLowerCase('es-MX').split(/\s+/).map((word, index) => {
     if (index > 0 && lowercaseNameWords.has(word.replace(/[,.;:]$/u, ''))) return word
@@ -440,7 +462,8 @@ function Dashboard({ session, onLogout }) {
   const isTeacher = ['teacher', 'admin'].includes(session.role)
   const profileLabel = session.role === 'admin' ? 'Administrador' : isTeacher ? 'Docente' : `Grupo ${session.group}`
   const assignedCourses = isTeacher ? courses : courses.filter(course => course.group === session.group)
-  const [view, setView] = useState('inicio')
+  const [view, setView] = useState(() => (!['teacher', 'admin'].includes(session.role) && readPlace(session).view) || 'inicio')
+  useEffect(() => { if (!isTeacher) savePlace(session, { view }) }, [view])
   const [mobileMenu, setMobileMenu] = useState(false)
   const [modal, setModal] = useState(null)
   const [toast, setToast] = useState('')
@@ -512,9 +535,16 @@ function Dashboard({ session, onLogout }) {
     setTimeout(() => setToast(''), 2600)
   }
 
-  async function loadData() {
-    if (!isSupabaseReady) { loadDemoData(); return }
-    setLoading(true); setDataError('')
+  // Pasos que el panel cuenta desde el estado guardado del material (pantalla completa). La columna state pesa,
+  // así que solo se baja en la carga completa; el refresco automático reutiliza esta cuenta.
+  const stateSteps = useRef(new Map())
+  const refreshing = useRef(false)
+  async function loadData(options = {}) {
+    if (!isSupabaseReady) { if (!options.silent) loadDemoData(); return }
+    const silent = Boolean(options.silent)
+    if (silent && refreshing.current) return
+    refreshing.current = true
+    if (!silent) { setLoading(true); setDataError('') }
     try {
       const { data: authState, error: authError } = await supabase.auth.getSession()
       if (authError) throw authError
@@ -525,7 +555,7 @@ function Dashboard({ session, onLogout }) {
         isTeacher ? fetchAllRows(() => supabase.from('profiles').select('id, full_name, email, enrollment_number, group_id, groups(code)').eq('role', 'student').order('full_name').order('id')) : Promise.resolve({ data: [] }),
         isTeacher ? materialsQuery : materialsQuery.eq('published', true),
         supabase.from('assessments').select('id, title, instructions, activity_code, status, due_at, group_id, groups(code), submissions(id, student_id, score, started_at, submitted_at, answers, file_path, original_filename, assessment_assignments(variant), profiles!submissions_student_id_fkey(full_name, email, enrollment_number))').order('created_at', { ascending: false }),
-        fetchAllRows(() => supabase.from('learning_progress').select(`student_id, material_code, completed_steps, completed_at, updated_at${isTeacher ? ', state' : ''}`).order('id')),
+        fetchAllRows(() => supabase.from('learning_progress').select(`student_id, material_code, completed_steps, completed_at, updated_at${isTeacher && !silent ? ', state' : ''}`).order('id')),
         isTeacher ? supabase.from('teacher_student_notes').select('id, student_id, course_code, note, updated_at') : Promise.resolve({ data: [] }),
         isTeacher ? supabase.from('edoa_practice_submissions').select('id, student_id, practice_code, file_path, original_filename, submitted_at') : Promise.resolve({ data: [] }),
       ])
@@ -541,12 +571,18 @@ function Dashboard({ session, onLogout }) {
         const scored = submissions.filter(item => item.score !== null)
         return { id: assessment.id, title: assessment.title, instructions: assessment.instructions, activityCode: assessment.activity_code, group: assessment.groups?.code || '—', groupId: assessment.group_id, due: assessment.due_at ? new Date(assessment.due_at).toLocaleDateString('es-MX', { day: '2-digit', month: 'short' }) : 'Sin fecha límite', dueAt: assessment.due_at, overdue: Boolean(assessment.due_at && new Date(assessment.due_at) < new Date() && assessment.status === 'published'), submissions: submissions.filter(item => item.submitted_at).length, drafts: submissions.filter(item => !item.submitted_at).length, submissionDetails: submissions.map(item => ({ ...item, assignment: item.assessment_assignments?.variant || null, student: item.profiles ? { name: formatPersonName(item.profiles.full_name), email: item.profiles.email, enrollment: item.profiles.enrollment_number } : null })).sort((a, b) => compareStudents(a.student, b.student)), total: directory.filter(student => student.group_code === assessment.groups?.code).length, average: scored.length ? Math.round(scored.reduce((sum, item) => sum + Number(item.score), 0) / scored.length) : null, status: assessment.status === 'published' ? 'Activa' : assessment.status === 'closed' ? 'Cerrada' : 'Borrador' }
       }).sort((a, b) => a.group.localeCompare(b.group, 'es', { numeric: true }) || learningSequence(a) - learningSequence(b) || a.title.localeCompare(b.title, 'es')))
-      setLearningProgress(withStateSteps(progressResult.data))
+      if (isTeacher && !silent) stateSteps.current = new Map((progressResult.data || []).map(row => [`${row.student_id}|${row.material_code}`, withStateSteps([row])[0].completed_steps?.length || 0]))
+      setLearningProgress(isTeacher && silent ? (progressResult.data || []).map(row => {
+        const fromState = stateSteps.current.get(`${row.student_id}|${row.material_code}`) || 0
+        const steps = Array.isArray(row.completed_steps) ? row.completed_steps : []
+        return fromState > steps.length ? { ...row, completed_steps: Array.from({ length: fromState }, (_, index) => `paso-${index + 1}`) } : row
+      }) : withStateSteps(progressResult.data))
+      if (silent) setLastRefresh(new Date())
       setTeacherNotes(notesResult.data || [])
       // Si la tabla de prácticas de EDOA no existe, no se bloquea el resto del panel.
       setEdoaPractices(edoaPracticeResult.error ? [] : edoaPracticeResult.data || [])
-    } catch (err) { setDataError(err.message || 'No fue posible cargar la información') }
-    finally { setLoading(false) }
+    } catch (err) { if (!silent) setDataError(err.message || 'No fue posible cargar la información') }
+    finally { refreshing.current = false; if (!silent) { setLoading(false); setLastRefresh(new Date()) } }
   }
 
   function loadDemoData() {
@@ -559,6 +595,21 @@ function Dashboard({ session, onLogout }) {
   }
 
   useEffect(() => { loadData() }, [session.id, session.group, session.role])
+  // Panel docente casi en tiempo real: se actualiza solo cada 45 s, al volver a la pestaña y, si Supabase avisa
+  // (supabase/realtime_panel.sql), unos segundos después de cada entrega o avance. Sin parpadeos ni «Cargando…».
+  const [lastRefresh, setLastRefresh] = useState(null)
+  useEffect(() => {
+    if (!isTeacher || !isSupabaseReady) return undefined
+    let timer = null
+    const soon = (delay = 4000) => { clearTimeout(timer); timer = setTimeout(() => { if (document.visibilityState === 'visible') loadData({ silent: true }) }, delay) }
+    const interval = setInterval(() => { if (document.visibilityState === 'visible') loadData({ silent: true }) }, 45000)
+    const onVisible = () => { if (document.visibilityState === 'visible') soon(500) }
+    document.addEventListener('visibilitychange', onVisible)
+    const channel = supabase.channel(`panel-docente-${session.id}`)
+    for (const table of ['submissions', 'learning_progress', 'edoa_practice_submissions']) channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => soon())
+    channel.subscribe()
+    return () => { clearInterval(interval); clearTimeout(timer); document.removeEventListener('visibilitychange', onVisible); supabase.removeChannel(channel) }
+  }, [isTeacher, session.id])
 
   function demoBlocked() {
     if (isSupabaseReady) return false
@@ -622,7 +673,7 @@ function Dashboard({ session, onLogout }) {
     <div className="main-area">
       <header className="topbar">
         <button className="icon-btn menu-btn" onClick={() => setMobileMenu(true)}><Menu /></button>
-        <div><span className="breadcrumb">{isTeacher ? 'Panel docente' : `Grupo ${session.group}`}</span><h2>{pageTitle}</h2></div>
+        <div><span className="breadcrumb">{isTeacher ? 'Panel docente' : `Grupo ${session.group}`}{isTeacher && !studentPreview && lastRefresh && <small className="live-refresh" title="El panel se actualiza solo cada 45 segundos y al volver a esta pestaña"> · al día {lastRefresh.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}</small>}</span><h2>{pageTitle}</h2></div>
         <div className="top-actions">{isTeacher && studentPreview && <select className="preview-group-select" aria-label="Grupo para vista previa" value={previewGroup} onChange={event => setPreviewGroup(event.target.value)}>{groupList.map(group => <option key={group.id} value={group.code}>Grupo {group.code}</option>)}</select>}{(!isTeacher || studentPreview) && <button className="theme-button secondary" onClick={() => setModal('theme')} aria-label="Personalizar mi aula" title="Personalizar mi aula"><Palette size={17} /><span>Mi tema</span></button>}{(!isTeacher || studentPreview) && <button className={`calm-button ${calmMode ? 'primary' : 'secondary'}`} onClick={toggleCalmMode} aria-pressed={calmMode} aria-label={calmMode ? 'Volver a poner las animaciones' : 'Quitar las animaciones'} title={calmMode ? 'Volver a poner las animaciones' : 'Quitar las animaciones (Santa, pavito, hojas, nieve y mensajitos)'}>{calmMode ? <Sparkles size={17} /> : <CirclePause size={17} />}<span>{calmMode ? 'Poner animaciones' : 'Quitar animaciones'}</span></button>}{isTeacher && <button className={studentPreview ? 'primary' : 'secondary'} onClick={() => setStudentPreview(current => !current)}>{studentPreview ? <ArrowLeft size={17} /> : <Eye size={17} />}<span>{studentPreview ? 'Volver al panel docente' : 'Vista del alumno'}</span></button>}{isTeacher && !studentPreview && view === 'inicio' && <button className="primary" aria-label="Publicar material" title="Publicar material" onClick={() => setModal('material')}><Plus size={18} /><span>Publicar material</span></button>}</div>
       </header>
       <main className="content">
@@ -820,6 +871,19 @@ function TeacherModules({ session, courses, students, materials, assessments, le
 function Materials({ items, groups, courses, session, isTeacher, assessments = [], students = [], learningProgress = [], onOpenAssessment, initialCourse = 'Todos', materialRequest = null, onMaterialRequestHandled, onAdd, onToggle, onProgressUpdate }) {
   const [courseFilter, setCourseFilter] = useState(initialCourse)
   const [selectedMaterial, setSelectedMaterial] = useState(null)
+  useBackToClose(Boolean(selectedMaterial), () => setSelectedMaterial(null))
+  // Material que el alumno tenía abierto antes de que el celular recargara la página.
+  const restoredMaterial = useRef(false)
+  useEffect(() => {
+    if (isTeacher || session.preview || restoredMaterial.current || !items.length) return
+    restoredMaterial.current = true
+    const saved = readPlace(session).material
+    const material = saved && items.find(item => item.id === saved && /^(courseware|edoa|mtcs):\/\//.test(item.url || ''))
+    if (material && material.published !== false) setSelectedMaterial(material)
+  }, [items])
+  useEffect(() => { if (!isTeacher && !session.preview && restoredMaterial.current) savePlace(session, { material: selectedMaterial?.id || null }) }, [selectedMaterial])
+  // Al salir de «Material» con el menú ya no se reabre solo.
+  useEffect(() => () => { if (!isTeacher && !session.preview) savePlace(session, { material: null }) }, [])
   // El recordatorio de pendientes puede pedir que se abra un material directamente.
   useEffect(() => { const material = materialRequest && items.find(item => item.id === materialRequest.id); if (material) { openMaterial(material); onMaterialRequestHandled?.() } }, [materialRequest?.at])
   useEffect(() => { setCourseFilter(initialCourse) }, [initialCourse])
@@ -850,9 +914,16 @@ function Materials({ items, groups, courses, session, isTeacher, assessments = [
 }
 
 function Assessments({ items, session, isTeacher, learningProgress = [], setView, onAdd, onRefresh, onToggle, initialSelected, onClearSelected }) {
-  const [selected, setSelected] = useState(initialSelected || null)
+  const [selected, setSelected] = useState(() => {
+    if (initialSelected || isTeacher || session.preview) return initialSelected || null
+    const saved = readPlace(session).assessment
+    return (saved && items.find(item => item.id === saved)) || null
+  })
   useActivityDetail(isTeacher ? null : selected?.title)
   function clearSelected() { setSelected(null); onClearSelected?.() }
+  useBackToClose(Boolean(selected), clearSelected)
+  useEffect(() => { if (!isTeacher && !session.preview) savePlace(session, { assessment: selected?.id || null }) }, [selected?.id])
+  useEffect(() => () => { if (!isTeacher && !session.preview) savePlace(session, { assessment: null }) }, [])
   if (selected && isTeacher) return <AssessmentResults assessment={selected} onBack={clearSelected} onRefresh={onRefresh} />
   if (selected) {
     if (selected.activityCode === 'ASIN-RA-1.1') return <LazyView><AsinActivity assessment={selected} session={session} onBack={clearSelected} /></LazyView>
