@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft, Award, BookOpen, CalendarCheck, CalendarDays, ChartLine, CheckCircle2, ChevronRight, ClipboardCheck, Download, Eye, FileText, GraduationCap, KeyRound,
@@ -512,9 +512,10 @@ function Dashboard({ session, onLogout }) {
     setTimeout(() => setToast(''), 2600)
   }
 
-  async function loadData() {
-    if (!isSupabaseReady) { loadDemoData(); return }
-    setLoading(true); setDataError('')
+  // silent: refresco automático del docente; no muestra «Cargando…» ni borra lo que ya se ve si falla la red.
+  async function loadData(silent = false) {
+    if (!isSupabaseReady) { if (!silent) loadDemoData(); return }
+    if (!silent) { setLoading(true); setDataError('') }
     try {
       const { data: authState, error: authError } = await supabase.auth.getSession()
       if (authError) throw authError
@@ -545,8 +546,8 @@ function Dashboard({ session, onLogout }) {
       setTeacherNotes(notesResult.data || [])
       // Si la tabla de prácticas de EDOA no existe, no se bloquea el resto del panel.
       setEdoaPractices(edoaPracticeResult.error ? [] : edoaPracticeResult.data || [])
-    } catch (err) { setDataError(err.message || 'No fue posible cargar la información') }
-    finally { setLoading(false) }
+    } catch (err) { if (!silent) setDataError(err.message || 'No fue posible cargar la información') }
+    finally { if (!silent) setLoading(false) }
   }
 
   function loadDemoData() {
@@ -559,6 +560,19 @@ function Dashboard({ session, onLogout }) {
   }
 
   useEffect(() => { loadData() }, [session.id, session.group, session.role])
+  // El panel docente se actualiza solo (entregas, avance y calificaciones casi en tiempo real).
+  const refreshBusy = useRef(false)
+  useEffect(() => {
+    if (!isTeacher || !isSupabaseReady) return undefined
+    const refresh = async () => {
+      if (document.visibilityState !== 'visible' || refreshBusy.current) return
+      refreshBusy.current = true
+      try { await loadData(true) } finally { refreshBusy.current = false }
+    }
+    const timer = window.setInterval(refresh, 30000)
+    document.addEventListener('visibilitychange', refresh)
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', refresh) }
+  }, [session.id, session.role])
 
   function demoBlocked() {
     if (isSupabaseReady) return false
@@ -626,19 +640,19 @@ function Dashboard({ session, onLogout }) {
         <div className="top-actions">{isTeacher && studentPreview && <select className="preview-group-select" aria-label="Grupo para vista previa" value={previewGroup} onChange={event => setPreviewGroup(event.target.value)}>{groupList.map(group => <option key={group.id} value={group.code}>Grupo {group.code}</option>)}</select>}{(!isTeacher || studentPreview) && <button className="theme-button secondary" onClick={() => setModal('theme')} aria-label="Personalizar mi aula" title="Personalizar mi aula"><Palette size={17} /><span>Mi tema</span></button>}{(!isTeacher || studentPreview) && <button className={`calm-button ${calmMode ? 'primary' : 'secondary'}`} onClick={toggleCalmMode} aria-pressed={calmMode} aria-label={calmMode ? 'Volver a poner las animaciones' : 'Quitar las animaciones'} title={calmMode ? 'Volver a poner las animaciones' : 'Quitar las animaciones (Santa, pavito, hojas, nieve y mensajitos)'}>{calmMode ? <Sparkles size={17} /> : <CirclePause size={17} />}<span>{calmMode ? 'Poner animaciones' : 'Quitar animaciones'}</span></button>}{isTeacher && <button className={studentPreview ? 'primary' : 'secondary'} onClick={() => setStudentPreview(current => !current)}>{studentPreview ? <ArrowLeft size={17} /> : <Eye size={17} />}<span>{studentPreview ? 'Volver al panel docente' : 'Vista del alumno'}</span></button>}{isTeacher && !studentPreview && view === 'inicio' && <button className="primary" aria-label="Publicar material" title="Publicar material" onClick={() => setModal('material')}><Plus size={18} /><span>Publicar material</span></button>}</div>
       </header>
       <main className="content">
-        {dataError && <div className="form-error data-error">{dataError} <button className="text-btn" onClick={loadData}>Reintentar</button></div>}
+        {dataError && <div className="form-error data-error">{dataError} <button className="text-btn" onClick={() => loadData()}>Reintentar</button></div>}
         {loading ? <div className="loading-state">Cargando información real…</div> : studentPreview ? <StudentPreview session={previewSession} courses={courses.filter(course => course.group === previewGroup)} materials={materialList.filter(item => item.group === previewGroup && item.studentVisible)} assessments={assessmentList.filter(item => item.group === previewGroup && item.status === 'Activa' && !activityHiddenFromStudent(item.activityCode, item.group)).map(item => ({ ...item, submissionDetails: [], previewUnlocked: true }))} /> : <>
-        {view === 'inicio' && (isTeacher ? <TeacherHome session={session} setView={setView} groups={groupList} students={studentList} materials={materialList} assessments={assessmentList} learningProgress={learningProgress} teacherNotes={teacherNotes} onRefresh={loadData} onOpenAssessment={assessment => { setSelectedAssessment(assessment); setView('evaluaciones') }} /> : <StudentHome session={session} courses={assignedCourses} materials={materialList} assessments={studentAssessments} learningProgress={learningProgress} setView={setView} onOpenCourse={code => { setStudentCourseFilter(code); setView('materiales') }} onOpenAssessment={assessment => { setSelectedAssessment(assessment); setView('evaluaciones') }} />)}
-        {view === 'modulos' && (isTeacher ? <TeacherModules session={session} courses={assignedCourses} students={studentList} materials={materialList} assessments={assessmentList} learningProgress={learningProgress} teacherNotes={teacherNotes} onRefresh={loadData} setView={setView} /> : <Modules courses={assignedCourses} session={session} setView={setView} />)}
+        {view === 'inicio' && (isTeacher ? <TeacherHome session={session} setView={setView} groups={groupList} students={studentList} materials={materialList} assessments={assessmentList} learningProgress={learningProgress} teacherNotes={teacherNotes} onRefresh={() => loadData()} onOpenAssessment={assessment => { setSelectedAssessment(assessment); setView('evaluaciones') }} /> : <StudentHome session={session} courses={assignedCourses} materials={materialList} assessments={studentAssessments} learningProgress={learningProgress} setView={setView} onOpenCourse={code => { setStudentCourseFilter(code); setView('materiales') }} onOpenAssessment={assessment => { setSelectedAssessment(assessment); setView('evaluaciones') }} />)}
+        {view === 'modulos' && (isTeacher ? <TeacherModules session={session} courses={assignedCourses} students={studentList} materials={materialList} assessments={assessmentList} learningProgress={learningProgress} teacherNotes={teacherNotes} onRefresh={() => loadData()} setView={setView} /> : <Modules courses={assignedCourses} session={session} setView={setView} />)}
         {view === 'materiales' && signals && <ProgressStrip signals={signals} setView={id => { setSelectedAssessment(null); setView(id); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />}
         {view === 'materiales' && <Materials items={materialList} groups={groupList} courses={assignedCourses} session={session} isTeacher={isTeacher} assessments={isTeacher ? assessmentList : studentAssessments.filter(item => item.status === 'Activa')} students={studentList} learningProgress={learningProgress} onOpenAssessment={assessment => { setSelectedAssessment(assessment); setView('evaluaciones') }} initialCourse={studentCourseFilter} materialRequest={isTeacher ? null : materialRequest} onMaterialRequestHandled={() => setMaterialRequest(null)} onAdd={() => setModal('material')} onToggle={toggleMaterial} onProgressUpdate={progress => setLearningProgress(current => [...current.filter(item => item.material_code !== progress.material_code), progress])} />}
-        {view === 'evaluaciones' && <Assessments items={studentAssessments} session={session} isTeacher={isTeacher} learningProgress={learningProgress} setView={setView} onAdd={() => setModal('assessment')} onRefresh={loadData} onToggle={toggleAssessment} initialSelected={selectedAssessment} onClearSelected={() => setSelectedAssessment(null)} />}
+        {view === 'evaluaciones' && <Assessments items={studentAssessments} session={session} isTeacher={isTeacher} learningProgress={learningProgress} setView={setView} onAdd={() => setModal('assessment')} onRefresh={() => loadData()} onToggle={toggleAssessment} initialSelected={selectedAssessment} onClearSelected={() => setSelectedAssessment(null)} />}
         {view === 'notas' && (isTeacher ? <TeacherGrades courses={assignedCourses} students={studentList} assessments={assessmentList} /> : <StudentGrades courses={assignedCourses} assessments={assessmentList} session={session} />)}
         {view === 'cronograma' && <Schedule courses={assignedCourses} session={session} isTeacher={isTeacher} />}
         {view === 'envivo' && isTeacher && <LazyView><LiveNow students={studentList} groups={groupList} /></LazyView>}
         {view === 'avance' && isTeacher && <LazyView><ProgressTracker courses={assignedCourses} students={studentList} materials={materialList} assessments={assessmentList} learningProgress={learningProgress} onOpenStudent={student => { setSelectedStudent(student); setView('alumnos'); window.scrollTo({ top: 0 }) }} /></LazyView>}
         {view === 'asistencia' && isTeacher && <LazyView><Attendance courses={assignedCourses} students={studentList} /></LazyView>}
-        {view === 'alumnos' && isTeacher && <Students students={studentList} groups={groupList} assessments={assessmentList} learningProgress={learningProgress} edoaPractices={edoaPractices} onRefresh={loadData} initialSelected={selectedStudent} onClearSelected={() => setSelectedStudent(null)} />}
+        {view === 'alumnos' && isTeacher && <Students students={studentList} groups={groupList} assessments={assessmentList} learningProgress={learningProgress} edoaPractices={edoaPractices} onRefresh={() => loadData()} initialSelected={selectedStudent} onClearSelected={() => setSelectedStudent(null)} />}
         {view === 'configuracion' && isTeacher && <SettingsPage session={session} groups={groupList} />}
         </>}
       </main>
