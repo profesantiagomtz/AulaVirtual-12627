@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, CheckCircle2, ExternalLink } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { assignmentFor } from '../lib/mtcs-assignment'
-import { countDone, hasState, markSynced, materialStatePrefix, readMaterialState, shouldRestore, writeMaterialState } from '../lib/material-state'
+import { countDone, hasState, markSynced, materialStatePrefix, mergeStates, readMaterialState, shouldRestore, writeMaterialState } from '../lib/material-state'
 import PracticeCheck, { PracticeCheckButton, hasPracticeChecks } from './PracticeCheck'
 import { assessmentForcedOpen } from '../data/open-assessments'
 import { canSkipActivities } from '../data/skip-activities'
@@ -238,8 +238,13 @@ export default function IntegratedCourseMaterial({ code, session, assessment, on
       const steps = Array.isArray(data?.completed_steps) ? data.completed_steps : []
       const stored = { done: steps.length, completed: Boolean(data?.completed_at) }
       remoteDone.current = countDone(data?.state)
-      if (active && shouldRestore(prefix, data) && writeMaterialState(prefix, data.state)) markSynced(prefix, data.updated_at)
-      lastSaved.current = JSON.stringify(readMaterialState(prefix))
+      let merged = false
+      if (active && shouldRestore(prefix, data)) { if (writeMaterialState(prefix, data.state)) markSynced(prefix, data.updated_at) }
+      // Este navegador tiene MENOS avance que la nube aunque crea estar al día (otra pestaña guardó algo viejo):
+      // se unen las dos copias para que el alumno no vea sus actividades en 0.
+      else if (active && hasState(data?.state) && countDone(data.state) > countDone(readMaterialState(prefix))) merged = writeMaterialState(prefix, mergeStates(readMaterialState(prefix), data.state))
+      // Si se unieron, se sube la copia unida en el siguiente respaldo.
+      lastSaved.current = merged ? '' : JSON.stringify(readMaterialState(prefix))
       // El total de pasos no se guarda; se conoce hasta que el material envía su avance.
       if (active && data) setProgress({ ...stored, total: 0 })
       return stored

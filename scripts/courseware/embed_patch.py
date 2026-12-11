@@ -11,6 +11,11 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 CSS = (HERE / 'embed.css').read_text(encoding='utf8').strip()
 JS = (HERE / 'embed.js').read_text(encoding='utf8').strip()
+# Avance a salvo: borradores de las actividades, volver donde ibas y sincronía entre pestañas (sync.js).
+SYNC = (HERE / 'sync.js').read_text(encoding='utf8').strip()
+# Al revisar otra vez una actividad ya resuelta, la siguiente se volvía a dibujar vacía: solo se redibuja si estaba bloqueada.
+NB_OLD = '{var nb=pgs[k+1];nb.dataset.st=""}'
+NB_NEW = '{var nb=pgs[k+1];if(nb.dataset.st=="L")nb.dataset.st=""}'
 FIT = HERE / 'print_fit.json'
 # Dibujos propios en lugar de emojis (scripts/icons/aula_icons.py → src/lib/aula-icons.json).
 ICON_DATA = json.loads((ROOT / 'src/lib/aula-icons.json').read_text(encoding='utf8'))
@@ -26,12 +31,14 @@ def apply(html):
     html = re.sub(r'<script id="aula-embed-js">.*?</script>', '', html, flags=re.S)
     html = re.sub(r'<script id="aula-apuntes">.*?</script>', '', html, flags=re.S)
     html = re.sub(r'<script id="aula-icons-js">.*?</script>', '', html, flags=re.S)
+    html = re.sub(r'<script id="aula-sync-js">.*?</script>', '', html, flags=re.S)
+    html = html.replace(NB_OLD, NB_NEW)
     if html.count('</head>') != 1 or html.count('</body>') != 1:
         raise SystemExit('El material no tiene head o body únicos')
     html = html.replace('</head>', f'<style id="aula-embed">{CSS}</style></head>', 1)
     # Apuntes imprimibles de «Aprende»: el script solo se activa a partir del R.A. 2.1.
     # Los emojis del material se cambian por dibujos propios al mostrarse (icons.js).
-    return html.replace('</body>', f'<script id="aula-icons-js">{ICONS}</script><script id="aula-embed-js">{JS}</script><script id="aula-apuntes">{NOTES}</script></body>', 1)
+    return html.replace('</body>', f'<script id="aula-icons-js">{ICONS}</script><script id="aula-embed-js">{JS}</script><script id="aula-apuntes">{NOTES}</script><script id="aula-sync-js">{SYNC}</script></body>', 1)
 
 
 def missing(html):
