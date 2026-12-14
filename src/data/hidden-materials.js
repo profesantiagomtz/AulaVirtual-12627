@@ -9,6 +9,7 @@ export const HIDDEN_MATERIALS = {
   // 2026-11-12/13: Profe pidió dejar visible solo el R.A. 2.1 de EDOA.
   // 2026-12-02: Profe pidió abrir del 2.2 al 3.4 para ir conforme al cronograma (revisados antes de abrir).
   // 2026-12-11: Profe pidió abrir todos los R.A. de EDOA para que entreguen lo pasado.
+  // 2026-12-13: Profe pidió publicar todos los R.A. pendientes (incl. 4.2 y 4.3): ya tiene listo el material.
   '311': [],
   // 2026-11-12/13: Profe pidió dejar visible solo el R.A. 2.2 de MTCS.
   // 2026-11-30: Profe pidió abrir los R.A. que siguen según el cronograma: 3.1 (A.E. 4-dic) y 3.2 (A.E. 8-ene).

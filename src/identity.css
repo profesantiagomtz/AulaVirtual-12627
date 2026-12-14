@@ -216,3 +216,6 @@ table, .stat-card strong, .grade-summary strong, .module-metric-row b, .chart-ro
 @media (prefers-reduced-motion: reduce) {
   :root[data-aula-theme="clasico"] .brand-copy .marcatextos { animation: none }
 }
+
+/* Entrega fuera de fecha: el docente ve el tope de calificación (6 = 36 de 60). */
+.late-cap { display: inline-block; margin: 0 0 4px 6px; padding: 2px 8px; border-radius: 999px; background: #fdecea; color: #a1281b; font-size: .72rem; font-weight: 700 }

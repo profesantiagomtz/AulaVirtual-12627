@@ -430,3 +430,6 @@ html[data-aula-theme="oscuro"] .progress-strip button b{color:color-mix(in srgb,
 @media(max-width:700px){.practice-evidence .final-file-upload{grid-template-columns:auto 1fr}.practice-evidence .final-file-upload input{grid-column:1/-1;width:100%;max-width:none}}
 /* Reabrir entrega: lista de archivos para quitar solo los equivocados */
 .reopen-files{background:#f4f7fc;border:1px solid #d6e0f0;border-radius:8px;padding:12px 14px;margin:12px 0;font-size:.85rem}.reopen-files strong{display:block;margin-bottom:2px}.reopen-files small{display:block;color:var(--muted);margin-top:8px}.delete-account .reopen-files label.reset-check{margin:8px 0 0;font-weight:500}.reopen-files .reset-check span{overflow-wrap:anywhere}
+
+/* Panel docente: hora de la última actualización automática. */
+.live-refresh{font-weight:500;opacity:.75;letter-spacing:0;text-transform:none}

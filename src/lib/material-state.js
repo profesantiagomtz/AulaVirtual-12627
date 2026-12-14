@@ -72,3 +72,34 @@ export function withStateSteps(rows) {
     return done > steps.length ? { ...row, completed_steps: Array.from({ length: done }, (_, index) => `paso-${index + 1}`) } : row
   })
 }
+
+// Une dos copias del avance sin perder nada: actividades y prácticas terminadas en cualquiera de las dos,
+// mejores resultados, pasos de prácticas y borradores. Lo de este navegador gana en lo demás (posición, simuladores).
+// Se usa cuando la copia de la nube tiene MÁS avance pero este navegador cree estar al día (p. ej. otra pestaña
+// del material, ya cerrada, había vuelto a guardar un avance viejo).
+export function mergeStates(local = {}, remote = {}) {
+  const parse = value => { try { return typeof value === 'string' ? JSON.parse(value) : null } catch { return null } }
+  const mine = parse(local['']) || {}
+  const cloud = parse(remote['']) || {}
+  const main = { ...cloud, ...mine }
+  for (const [key, value] of Object.entries(cloud)) {
+    if (/^(\d+|pr\d+)$/.test(key) || key.startsWith('t:')) { if (value && !mine[key]) main[key] = value }
+    else if ((key === 'att' || key === 'bst') && value && typeof value === 'object') {
+      main[key] = { ...value, ...(mine[key] || {}) }
+      for (const index of Object.keys(value)) main[key][index] = Math.max(Number(value[index]) || 0, Number(mine[key]?.[index]) || 0)
+    } else if ((key === 'skp' || key === 'dr' || key === 'pos') && value && typeof value === 'object') main[key] = { ...value, ...(mine[key] || {}) }
+    else if (key === 'sim') main[key] = Math.max(Number(value ?? -1), Number(mine.sim ?? -1))
+    else if (key === 'prc' && value && typeof value === 'object') {
+      const merged = JSON.parse(JSON.stringify(value))
+      for (const [id, modes] of Object.entries(mine.prc || {})) {
+        merged[id] = merged[id] || {}
+        for (const [mode, steps] of Object.entries(modes || {})) {
+          const other = merged[id][mode] || []
+          merged[id][mode] = (steps || []).map((step, index) => (step || other[index]) ? 1 : 0)
+        }
+      }
+      main[key] = merged
+    }
+  }
+  return { ...remote, ...local, '': JSON.stringify(main) }
+}
