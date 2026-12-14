@@ -611,6 +611,15 @@ function Dashboard({ session, onLogout }) {
     channel.subscribe()
     return () => { clearInterval(interval); clearTimeout(timer); document.removeEventListener('visibilitychange', onVisible); supabase.removeChannel(channel) }
   }, [isTeacher, session.id])
+  // Alumno: su lista de tareas, el recordatorio y las insignias se refrescan solos para no marcar «por entregar»
+  // algo que ya entregó (en otra pestaña, otro equipo o con la sesión abierta desde días antes).
+  useEffect(() => {
+    if (isTeacher || session.preview || !isSupabaseReady) return undefined
+    const refresh = () => { if (document.visibilityState === 'visible') loadData({ silent: true }) }
+    const interval = setInterval(refresh, 120000)
+    document.addEventListener('visibilitychange', refresh)
+    return () => { clearInterval(interval); document.removeEventListener('visibilitychange', refresh) }
+  }, [isTeacher, session.id, session.preview])
 
   function demoBlocked() {
     if (isSupabaseReady) return false
@@ -640,7 +649,7 @@ function Dashboard({ session, onLogout }) {
   const visits = useSectionVisits(session, isTeacher ? null : view, baseSignals.gradedIds)
   const signals = isTeacher ? null : studentSignals({ session, courses: signalCourses, materials: materialList, assessments: studentAssessments, learningProgress, isLocked: assessmentIsLocked, visits })
   const reminderItems = isTeacher || loading ? [] : pendingItems({ session, courses: assignedCourses, materials: materialList, assessments: studentAssessments, learningProgress, isLocked: assessmentIsLocked, signals })
-  const [reminderOpen, closeReminder] = usePendingReminder(session, !isTeacher && !loading && !dataError, reminderItems.length)
+  const [reminderOpen, closeReminder] = usePendingReminder(session, !isTeacher && !loading && !dataError && dataIsFromToday(lastRefresh), reminderItems.length)
   function goFromReminder(target) {
     closeReminder()
     setMobileMenu(false)
@@ -684,7 +693,7 @@ function Dashboard({ session, onLogout }) {
         {view === 'modulos' && (isTeacher ? <TeacherModules session={session} courses={assignedCourses} students={studentList} materials={materialList} assessments={assessmentList} learningProgress={learningProgress} teacherNotes={teacherNotes} onRefresh={loadData} setView={setView} /> : <Modules courses={assignedCourses} session={session} setView={setView} />)}
         {view === 'materiales' && signals && <ProgressStrip signals={signals} setView={id => { setSelectedAssessment(null); setView(id); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />}
         {view === 'materiales' && <Materials items={materialList} groups={groupList} courses={assignedCourses} session={session} isTeacher={isTeacher} assessments={isTeacher ? assessmentList : studentAssessments.filter(item => item.status === 'Activa')} students={studentList} learningProgress={learningProgress} onOpenAssessment={assessment => { setSelectedAssessment(assessment); setView('evaluaciones') }} initialCourse={studentCourseFilter} materialRequest={isTeacher ? null : materialRequest} onMaterialRequestHandled={() => setMaterialRequest(null)} onAdd={() => setModal('material')} onToggle={toggleMaterial} onProgressUpdate={progress => setLearningProgress(current => [...current.filter(item => item.material_code !== progress.material_code), progress])} />}
-        {view === 'evaluaciones' && <Assessments items={studentAssessments} session={session} isTeacher={isTeacher} learningProgress={learningProgress} setView={setView} onAdd={() => setModal('assessment')} onRefresh={loadData} onToggle={toggleAssessment} initialSelected={selectedAssessment} onClearSelected={() => setSelectedAssessment(null)} />}
+        {view === 'evaluaciones' && <Assessments items={studentAssessments} session={session} isTeacher={isTeacher} learningProgress={learningProgress} setView={setView} onAdd={() => setModal('assessment')} onRefresh={loadData} onToggle={toggleAssessment} initialSelected={selectedAssessment} onClearSelected={() => { setSelectedAssessment(null); if (!isTeacher) loadData({ silent: true }) }} />}
         {view === 'notas' && (isTeacher ? <TeacherGrades courses={assignedCourses} students={studentList} assessments={assessmentList} /> : <StudentGrades courses={assignedCourses} assessments={assessmentList} session={session} />)}
         {view === 'cronograma' && <Schedule courses={assignedCourses} session={session} isTeacher={isTeacher} />}
         {view === 'envivo' && isTeacher && <LazyView><LiveNow students={studentList} groups={groupList} /></LazyView>}
@@ -1239,6 +1248,12 @@ function ResetSubmissionModal({ submission, assessment, onClose, onDone }) {
     {error && <div className="form-error">{error}</div>}
     <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancelar</button><button className="primary danger" disabled={busy || !sure}><RotateCcw size={16} />{busy ? 'Limpiando…' : 'Limpiar entrega'}</button></div>
   </form></Modal>
+}
+
+// El recordatorio diario solo se abre con datos bajados hoy (si la sesión quedó abierta desde otro día, espera el refresco).
+function dataIsFromToday(refreshedAt) {
+  if (!isSupabaseReady) return true
+  return Boolean(refreshedAt) && refreshedAt.toDateString() === new Date().toDateString()
 }
 
 function formatDateTime(value) {
